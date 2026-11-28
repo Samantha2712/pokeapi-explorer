@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(p3) Peticiones fetch — Poke API</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 24px auto; padding: 0 16px; }
+  input, button { font-size: 16px; padding: 8px; }
+  button { cursor: pointer; }
+  #resultado img { width: 120px; }
+  .error { color: #b00020; }
+  .cargando { color: #555; }
+</style>
+</head>
+<body>
+<h1>Buscar Pokémon</h1>
+<p>Escribe un nombre o un número y presiona Buscar.</p>
+
+<input id="nombre" type="text" placeholder="pikachu" value="pikachu">
+<button id="buscar">Buscar</button>
+<button id="aleatorio" type="button">Uno al azar</button>
+
+<div id="resultado"></div>
+
+<script>
+// Petición 1: buscar un Pokémon por nombre o id.
+// fetch devuelve una promesa, por eso usamos await.
+// OJO: fetch NO lanza error con un 404, por eso revisamos res.ok a mano.
+async function buscarPokemon(nombre) {
+  const resultado = document.getElementById('resultado');
+  resultado.innerHTML = '<p class="cargando">Buscando…</p>';
+  try {
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${nombre.toLowerCase().trim()}`);
+    if (!res.ok) throw new Error('No se encontró ese Pokémon');
+    const data = await res.json();
+    // data.sprites.front_default es la imagen; data.types trae los tipos.
+    const tipos = data.types.map(t => t.type.name).join(', ');
+    resultado.innerHTML = `
+      <h2>${data.name} (#${data.id})</h2>
+      <img src="${data.sprites.front_default}" alt="${data.name}">
+      <p><strong>Tipo:</strong> ${tipos}</p>
+      <p><strong>Altura:</strong> ${data.height} &nbsp; <strong>Peso:</strong> ${data.weight}</p>`;
+  } catch (err) {
+    resultado.innerHTML = `<p class="error">${err.message}. Revisa el nombre e inténtalo de nuevo.</p>`;
+  }
+}
+
+// Petición 2 (ejemplo de varias peticiones): un Pokémon al azar, id 1–1025.
+async function buscarAleatorio() {
+  const id = Math.floor(Math.random() * 1025) + 1;
+  await buscarPokemon(String(id));
+}
+
+document.getElementById('buscar').addEventListener('click', () => {
+  buscarPokemon(document.getElementById('nombre').value);
+});
+document.getElementById('nombre').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') buscarPokemon(e.target.value);
+});
+document.getElementById('aleatorio').addEventListener('click', buscarAleatorio);
+
+// Carga inicial para ver que funciona sin escribir nada.
+buscarPokemon('pikachu');
+</script>
+</body>
+</html>
